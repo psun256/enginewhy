@@ -1,0 +1,64 @@
+name: enginewhy-benchmark
+
+services:
+  load-balancer:
+    build: ../..
+    image: enginewhy-bench
+    container_name: bench-lb
+    volumes:
+      - ./config.yaml:/enginewhy/config.yaml
+    networks:
+      servers:
+        ipv4_address: 10.10.1.10
+      clients:
+        ipv4_address: 10.10.0.10
+
+  slow:
+    image: nicolaka/netshoot
+    container_name: bench-slow
+    cpus: 0.5
+    environment:
+      NAME: slow
+    volumes:
+      - ./server.py:/bench/server.py:ro
+      - ./report.sh:/bench/report.sh:ro
+    command: ["sh", "-c", "sh /bench/report.sh 10.10.1.10:9000 & exec python3 /bench/server.py 8080"]
+    depends_on:
+      - load-balancer
+    networks:
+      servers:
+        ipv4_address: 10.10.1.11
+
+  fast:
+    image: nicolaka/netshoot
+    container_name: bench-fast
+    cpus: 1.0
+    environment:
+      NAME: fast
+    volumes:
+      - ./server.py:/bench/server.py:ro
+      - ./report.sh:/bench/report.sh:ro
+    command: ["sh", "-c", "sh /bench/report.sh 10.10.1.10:9000 & exec python3 /bench/server.py 8080"]
+    depends_on:
+      - load-balancer
+    networks:
+      servers:
+        ipv4_address: 10.10.1.12
+
+  client:
+    image: nicolaka/netshoot
+    container_name: bench-client
+    tty: true
+    networks:
+      clients:
+        ipv4_address: 10.10.0.11
+
+networks:
+  servers:
+    ipam:
+      config:
+        - subnet: 10.10.1.0/24
+  clients:
+    ipam:
+      config:
+        - subnet: 10.10.0.0/24

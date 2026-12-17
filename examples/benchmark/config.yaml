@@ -1,0 +1,31 @@
+healthcheck_addr: "10.10.1.10:9000"
+
+iperf_addr: "10.10.1.10:5201"
+
+backends:
+  - id: "slow"
+    ip: "10.10.1.11:8080"
+  - id: "fast"
+    ip: "10.10.1.12:8080"
+
+clusters:
+  servers:
+    - "slow"
+    - "fast"
+
+rules:
+  - clients:
+      - "0.0.0.0/0:8001"
+    targets:
+      - "servers"
+    strategy:
+      type: "RoundRobin"
+
+  - clients:
+      - "0.0.0.0/0:8002"
+    targets:
+      - "servers"
+    strategy:
+      type: "Adaptive"
+      coefficients: [1.0, 0.0, 0.0, 0.0]
+      alpha: 1.0
